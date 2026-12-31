@@ -301,11 +301,11 @@
 
         const provinceLayer = L.geoJSON([...provinces], {
           interactive: false,
-          style: { className: 'visited-province', color: '#2563eb', weight: 1, opacity: 0.85, fillColor: '#3b82f6', fillOpacity: 0.56 }
+          style: { className: 'visited-province', color: '#2563eb', weight: 1, opacity: 0.85, fillColor: '#3b82f6', fillOpacity: 0.15 }
         }).addTo(map);
         const cityLayer = L.geoJSON([...cities], {
           interactive: false,
-          style: { className: 'visited-city', color: '#1e3a8a', weight: 1, opacity: 0.95, fillColor: '#1e40af', fillOpacity: 0.8 }
+          style: { className: 'visited-city', color: '#1e3a8a', weight: 1, opacity: 0.95, fillColor: '#1e40af', fillOpacity: 0.30 }
         }).addTo(map);
         map.attributionControl.addAttribution('边界: <a href="https://github.com/Supeset/China-GeoData" target="_blank" rel="noopener">China-GeoData</a>');
         if (!moved) {
