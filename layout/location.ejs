@@ -197,9 +197,13 @@
       });
 
       function createMap(element, options) {
-        const map = L.map(element, options);
+        const map = L.map(element, { ...options, maxZoom: 19 });
+        const retina = L.Browser.retina;
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          maxZoom: 19,
+          // Leaflet adds one to the tile URL zoom on high-density displays.
+          detectRetina: true,
+          maxZoom: retina ? 20 : 19,
+          maxNativeZoom: retina ? 18 : 19,
           attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         }).addTo(map);
         return map;
