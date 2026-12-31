@@ -191,6 +191,8 @@
       const pointsByYear = new Map();
       const overviewLocations = [];
       const regionsByLocation = new Map();
+      // The municipalities and special administrative regions use city styling.
+      const cityStyledRegions = new Set([110000, 120000, 310000, 500000, 810000, 820000]);
       let boundaries;
       const dotIcon = L.divIcon({
         className: 'gallery-map-dot',
@@ -291,7 +293,11 @@
             const provinceCode = Math.floor(city?.properties.code / 10000) * 10000;
             const province = data.provinceByCode.get(provinceCode) ??
               data.provinces.find(feature => contains(feature, longitude, latitude));
-            regionsByLocation.set(key, { province, city });
+            if (cityStyledRegions.has(province?.properties.code)) {
+              regionsByLocation.set(key, { city: province });
+            } else {
+              regionsByLocation.set(key, { province, city });
+            }
           }
           const { province, city } = regionsByLocation.get(key);
           if (province) provinces.add(province);
@@ -310,9 +316,8 @@
         map.attributionControl.addAttribution('边界: <a href="https://github.com/Supeset/China-GeoData" target="_blank" rel="noopener">China-GeoData</a>');
         if (!moved) {
           const bounds = L.latLngBounds(locations);
-          if (!selectedAlbum && provinces.size) bounds.extend(provinceLayer.getBounds());
-          else if (cities.size) bounds.extend(cityLayer.getBounds());
-          else bounds.extend(provinceLayer.getBounds());
+          if (cities.size) bounds.extend(cityLayer.getBounds());
+          if (provinces.size && (!selectedAlbum || !cities.size)) bounds.extend(provinceLayer.getBounds());
           map.fitBounds(bounds, { padding: [24, 24], maxZoom: 12 });
         }
       }
