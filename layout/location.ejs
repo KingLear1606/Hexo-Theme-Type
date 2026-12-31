@@ -14,6 +14,7 @@
     <div id="map"></div>
     <div id="yearly-maps"></div>
   </div>
+  <nav id="map-year-progress" aria-label="地图年份跳转"></nav>
 
   <script>
     $(function () {
@@ -49,6 +50,93 @@
     .yearly-map {
       height: clamp(320px, 58vh, 600px);
       background: var(--surface-muted);
+    }
+
+    #map-year-progress {
+      display: none;
+    }
+
+    @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+      #map-year-progress:not(:empty) {
+        --progress-accent: #2563eb;
+        position: fixed;
+        z-index: 500;
+        top: 50%;
+        right: clamp(12px, 2.5vw, 40px);
+        transform: translateY(-50%);
+        display: block;
+        max-height: calc(100dvh - 120px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 6px 8px;
+        background: var(--surface-1, #fff);
+        border: 1px solid var(--border-subtle, #ddd);
+        border-radius: 8px;
+        box-shadow: var(--shadow-1);
+      }
+
+      #map-year-progress ul {
+        position: relative;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      #map-year-progress ul::before {
+        content: '';
+        position: absolute;
+        inset: 15px auto 15px 9px;
+        width: 2px;
+        background: linear-gradient(to bottom,
+          var(--progress-accent) var(--map-progress, 0%),
+          var(--border-subtle, #ddd) var(--map-progress, 0%));
+      }
+
+      #map-year-progress a {
+        position: relative;
+        display: grid;
+        grid-template-columns: 12px auto;
+        align-items: center;
+        gap: 8px;
+        min-height: 30px;
+        padding: 0 4px;
+        border-radius: 4px;
+        color: var(--text-muted, #555);
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+        text-decoration: none;
+      }
+
+      #map-year-progress a::before {
+        content: '';
+        justify-self: center;
+        width: 8px;
+        height: 8px;
+        box-sizing: border-box;
+        border: 1px solid currentColor;
+        border-radius: 50%;
+        background: var(--surface-1, #fff);
+      }
+
+      #map-year-progress a:hover,
+      #map-year-progress a:focus-visible,
+      #map-year-progress a[aria-current] {
+        color: var(--progress-accent);
+      }
+
+      #map-year-progress a[aria-current] {
+        font-weight: 700;
+      }
+
+      #map-year-progress a[aria-current]::before {
+        background: currentColor;
+      }
+    }
+
+    @media (prefers-color-scheme: dark) {
+      #map-year-progress:not(:empty) {
+        --progress-accent: #93c5fd;
+      }
     }
 
     .map-container .gallery-map-dot {
@@ -376,8 +464,50 @@
         addVisitedAreas(map, locations);
       }
 
+      function setupYearProgress(stops) {
+        const rail = document.getElementById('map-year-progress');
+        const list = document.createElement('ul');
+        const links = stops.map(({ target, label }) => {
+          const item = document.createElement('li');
+          const link = document.createElement('a');
+          link.href = '#' + target.id;
+          link.textContent = label;
+          item.append(link);
+          list.append(item);
+          return link;
+        });
+        rail.append(list);
+
+        let activeIndex = -1;
+        let frame;
+        function updateProgress() {
+          frame = undefined;
+          if (!rail.offsetWidth) return;
+          const activationLine = Math.min(160, window.innerHeight * 0.3);
+          let index = 0;
+          for (let i = 1; i < stops.length; i++) {
+            if (stops[i].target.getBoundingClientRect().top <= activationLine) index = i;
+          }
+          const last = stops.length - 1;
+          if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2) index = last;
+          if (index === activeIndex) return;
+          links[activeIndex]?.removeAttribute('aria-current');
+          links[index].setAttribute('aria-current', 'location');
+          list.style.setProperty('--map-progress', 100 * index / last + '%');
+          activeIndex = index;
+        }
+
+        function scheduleProgress() {
+          frame ??= window.requestAnimationFrame(updateProgress);
+        }
+        window.addEventListener('scroll', scheduleProgress, { passive: true });
+        window.addEventListener('resize', scheduleProgress);
+        scheduleProgress();
+      }
+
       if (pointsByYear.size === 0) return;
       const annualMaps = document.getElementById('yearly-maps');
+      const stops = [{ target: document.getElementById('map'), label: '总图' }];
       const observer = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
@@ -392,6 +522,7 @@
         const heading = document.createElement('h2');
         heading.id = 'map-year-' + year;
         heading.textContent = year + ' 年';
+        stops.push({ target: heading, label: year });
         const element = document.createElement('div');
         element.className = 'yearly-map';
         element.dataset.year = year;
@@ -401,6 +532,7 @@
         if (observer) observer.observe(element);
         else drawYearMap(element);
       }
+      setupYearProgress(stops);
     })();
   </script>
 </section>
